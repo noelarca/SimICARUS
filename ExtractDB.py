@@ -4,12 +4,15 @@ from scipy.io import savemat, loadmat
 def extract_blocks(lines):
     blocks = []
     current_block = []
-    for line in lines:
-        if line == "***************************************************************************************************************************************************************************************** \n":
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line == "***************************************************************************************************************************************************************************************** \n" or i == len(lines) - 1:
             blocks.append(current_block)
             current_block = []
         else:
             current_block.append(line)
+        i += 1
     del blocks[0]  # Remove the first empty block
     return blocks
 
