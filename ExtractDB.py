@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.io import savemat, loadmat
+from scipy.io import savemat
 
 def extract_blocks(lines):
     blocks = []
@@ -16,13 +16,46 @@ def extract_blocks(lines):
     del blocks[0]  # Remove the first empty block
     return blocks
 
+def reorder_data(data):
+    alphas = sorted({key[0] for key in data})
+    betas = sorted({key[1] for key in data})
+    rhos = sorted({key[2] for key in data})
+    machs = sorted({key[3] for key in data})
+
+    condition_shape = (len(rhos), len(machs), len(alphas), len(betas))
+    dCm = np.full(condition_shape + (3, 2), np.nan)
+    dCmCG1_3 = np.full(condition_shape + (3, 3), np.nan)
+    rho_indices = {value: index for index, value in enumerate(rhos)}
+    mach_indices = {value: index for index, value in enumerate(machs)}
+    alpha_indices = {value: index for index, value in enumerate(alphas)}
+    beta_indices = {value: index for index, value in enumerate(betas)}
+
+    for (alpha, beta, rho, mach), record in data.items():
+        index = (
+            rho_indices[rho],
+            mach_indices[mach],
+            alpha_indices[alpha],
+            beta_indices[beta],
+        )
+        dCm[index] = record["dCm"]
+        dCmCG1_3[index] = record["dCmCG1_3"]
+
+    return {
+        "rhos": np.asarray(rhos),
+        "machs": np.asarray(machs),
+        "alphas": np.asarray(alphas),
+        "betas": np.asarray(betas),
+        "dCm": dCm,
+        "dCmCG1_3": dCmCG1_3,
+    }
 
 def process_block(blocks):
-    data = []
+    data = {}
     for block in blocks:
-        # Potrebbero essere molto utili nella parte di creazione del file .mat
-        alpha = block[9].split()[1]
-        beta = block[10].split()[1]
+        mach = float(block[8].split()[1])
+        alpha = float(block[9].split()[1])
+        beta = float(block[10].split()[1])
+        rho = float(block[11].split()[1])
 
         # Estrazione delle derivate dei coefficienti di momento aerodinamico
         # dCmx, dCmy, dCmz sono le derivate dei coefficienti di momento aerodinamico
@@ -35,8 +68,6 @@ def process_block(blocks):
         dCmzCG1_3 = [float(x) for x in block[43].split()[9:12]]
         dCm = np.array([dCmx, dCmy, dCmz])
         dCmCG1_3 = np.array([dCmxCG1_3, dCmyCG1_3, dCmzCG1_3])
-        print("dCm: ", dCmx, dCmy, dCmz)
-        
 
         # Estrazione delle derivate e dei valori dei coefficienti di forza aerodinamica
         # dCla, dCda sono le derivate dei coefficienti di forza aerodinamica rispetto all'angolo di attacco e al deflusso
@@ -45,31 +76,30 @@ def process_block(blocks):
         dCla = float(block[44].split()[2])                  # Servono anche quelli provenienti dai control groups?
         dCda = float(block[45].split()[2])
 
-        # Creazione del dizionario dei dati
-        data.append({
-            "alpha": alpha,
-            "beta": beta,
+        key = (alpha, beta, rho, mach)
+        if key in data:
+            raise ValueError(f"Duplicate data block for conditions {key}")
+        data[key] = {
             "dCm": dCm,
             "dCmCG1_3": dCmCG1_3,
             "Cl": Cl,
             "Cd": Cd,
             "dCla": dCla,
             "dCda": dCda
-        })
-    
-    print(data)
-    
+        }
+
     return data
 
 
 def main():
-
-    f = open(".test\\Modello_APA_v6.stab", "r")
-
-    lines = f.readlines()
+    fin= ".test\\Modello_APA_v6.stab"
+    fout = ".test\\Modello_APA_v6.mat"
+    with open(fin, "r", encoding="utf-8") as f:
+        lines = f.readlines()
     blocks = extract_blocks(lines)
-    data = process_block(blocks)
-    savemat(".test\\Modello_APA_v6.mat", {"data": data})
-    f.close()
+    records = process_block(blocks)
+    data = reorder_data(records)
+    savemat(fout, {"data": data})
 
-main()    
+if __name__ == "__main__":
+    main()
