@@ -16,38 +16,33 @@ def extract_blocks(lines):
     del blocks[0]  # Remove the first empty block
     return blocks
 
-def reorder_data(data):
-    alphas = sorted({key[0] for key in data})
-    betas = sorted({key[1] for key in data})
-    rhos = sorted({key[2] for key in data})
-    machs = sorted({key[3] for key in data})
 
-    condition_shape = (len(rhos), len(machs), len(alphas), len(betas))
-    dCm = np.full(condition_shape + (3, 2), np.nan)
-    dCmCG1_3 = np.full(condition_shape + (3, 3), np.nan)
-    rho_indices = {value: index for index, value in enumerate(rhos)}
-    mach_indices = {value: index for index, value in enumerate(machs)}
-    alpha_indices = {value: index for index, value in enumerate(alphas)}
-    beta_indices = {value: index for index, value in enumerate(betas)}
+def reorder_data(data):
+    records_list = []
 
     for (alpha, beta, rho, mach), record in data.items():
-        index = (
-            rho_indices[rho],
-            mach_indices[mach],
-            alpha_indices[alpha],
-            beta_indices[beta],
-        )
-        dCm[index] = record["dCm"]
-        dCmCG1_3[index] = record["dCmCG1_3"]
+        # Creiamo un singolo dizionario (record) che unisce le 4 key e tutti i dati
+        entry = {
+            "alpha": alpha,
+            "beta": beta,
+            "rho": rho,
+            "mach": mach,
+            "CL": record["CL"],
+            "dCL": record["dCL"],
+            "CD": record["CD"],
+            "dCD": record["dCD"],
+            "CS": record["CS"],
+            "dCS": record["dCS"],
+            "Cl": record["Cl"],
+            "dCl": record["dCl"],
+            "Cm": record["Cm"],
+            "dCm": record["dCm"],
+            "Cn": record["Cn"],
+            "dCn": record["dCn"],
+        }
+        records_list.append(entry)
 
-    return {
-        "rhos": np.asarray(rhos),
-        "machs": np.asarray(machs),
-        "alphas": np.asarray(alphas),
-        "betas": np.asarray(betas),
-        "dCm": dCm,
-        "dCmCG1_3": dCmCG1_3,
-    }
+    return records_list
 
 def process_block(blocks):
     data = {}
@@ -60,46 +55,84 @@ def process_block(blocks):
         # Estrazione delle derivate dei coefficienti di momento aerodinamico
         # dCmx, dCmy, dCmz sono le derivate dei coefficienti di momento aerodinamico
         # dCmxCG1_3, dCmyCG1_3, dCmzCG1_3 sono le derivate dei coefficienti di momento aerodinamico con le control surfaces
-        dCmx = [float(x) for x in block[41].split()[2:4]]
-        dCmxCG1_3 = [float(x) for x in block[41].split()[9:12]]
-        dCmy = [float(x) for x in block[42].split()[2:4]]
-        dCmyCG1_3 = [float(x) for x in block[42].split()[9:12]]
-        dCmz = [float(x) for x in block[43].split()[2:4]]
-        dCmzCG1_3 = [float(x) for x in block[43].split()[9:12]]
-        dCm = np.array([dCmx, dCmy, dCmz])
-        dCmCG1_3 = np.array([dCmxCG1_3, dCmyCG1_3, dCmzCG1_3])
+        # le righe utili sono la 44(CL) 45(CD) 46(CS) 47(Cl) 48(Cm) 49(Cn)
+        CL = float(block[43].split()[1])
+        dCL = [float(x) for x in block[43].split()[2:10]]
+        CD = float(block[44].split()[1])
+        dCD = [float(x) for x in block[44].split()[2:10]]
+        CS = float(block[45].split()[1])
+        dCS = [float(x) for x in block[45].split()[2:10]]
+
+        Cl = float(block[46].split()[1])
+        dCl = [float(x) for x in block[46].split()[2:10]]
+        Cm = float(block[47].split()[1])
+        dCm = [float(x) for x in block[47].split()[2:10]]
+        Cn = float(block[48].split()[1])
+        dCn = [float(x) for x in block[48].split()[2:10]]
+
+        # dCm = np.array([dCmx, dCmy, dCmz])
+        # dCmCG1_3 = np.array([dCmxCG1_3, dCmyCG1_3, dCmzCG1_3])
 
         # Estrazione delle derivate e dei valori dei coefficienti di forza aerodinamica
         # dCla, dCda sono le derivate dei coefficienti di forza aerodinamica rispetto all'angolo di attacco e al deflusso
-        Cl = float(block[44].split()[1])                    # Io per sicurezza uno spazio lo metto per i coefficienti
-        Cd = float(block[45].split()[1])                    # non so se servano. Evantualmente posso estrarli anche dal file .polar
-        dCla = float(block[44].split()[2])                  # Servono anche quelli provenienti dai control groups?
-        dCda = float(block[45].split()[2])
+        #Cl = float(block[44].split()[1])                    # Io per sicurezza uno spazio lo metto per i coefficienti
+        #Cd = float(block[45].split()[1])                    # non so se servano. Evantualmente posso estrarli anche dal file .polar
+        #dCla = float(block[44].split()[2])                  # Servono anche quelli provenienti dai control groups?
+        #dCda = float(block[45].split()[2])
 
         key = (alpha, beta, rho, mach)
         if key in data:
             raise ValueError(f"Duplicate data block for conditions {key}")
         data[key] = {
-            "dCm": dCm,
-            "dCmCG1_3": dCmCG1_3,
+            "CL": CL,
+            "dCL": dCL,
+            "CD": CD,
+            "dCD": dCD,
+            "CS": CS,
+            "dCS": dCS,
             "Cl": Cl,
-            "Cd": Cd,
-            "dCla": dCla,
-            "dCda": dCda
+            "dCl": dCl,
+            "Cm": Cm,
+            "dCm": dCm,
+            "Cn": Cn,
+            "dCn": dCn
         }
 
     return data
 
 
 def main():
-    fin= ".test\\Modello_APA_v6.stab"
-    fout = ".test\\Modello_APA_v6.mat"
+    fin= "Modello_APA_v6.stab"
+    fout = "Modello_APA_v6.mat"
     with open(fin, "r", encoding="utf-8") as f:
         lines = f.readlines()
     blocks = extract_blocks(lines)
+    # controllo estrazione blocchi
+    for block in blocks:
+        for line in block:
+            print("", line)
+
     records = process_block(blocks)
     data = reorder_data(records)
     savemat(fout, {"data": data})
 
 if __name__ == "__main__":
     main()
+
+
+
+    # in matlab si usa la seguente logica:
+
+    #load('Modello_APA_v6.mat');
+
+#% con i valori target
+#target_alpha = XXX;
+#target_beta = XXX;
+#target_mach = XXX;
+#target_rho = XXX;
+
+#% Adesso con data.alpha, data.beta, ecc. si può trovare il blocco associato
+#idx = ([data.alpha] == target_alpha) &  ([data.beta] == target_beta) & ([data.mach] == target_mach) & ([data.rho] == target_rho);
+
+#% con il blocco associato alla key di alpha, ecc trovi le derivate associate alla key
+#blocco_giusto = data(idx);
