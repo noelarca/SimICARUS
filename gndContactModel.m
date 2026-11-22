@@ -2,11 +2,7 @@
 % It provides a simple model to simulate the ground contact forces during takeoff and landing phases of an aircraft.
 % It models vertical and horizontal velocities, normal and friction forces, and the resulting accelerations.
 
-function [ax, az, vx, vz, dvx, dvz, dz, z, dx, x] = gndContactModel(m, S, C_L, C_D, T, vx, rho, mu, vz, dt)
-
-    normalForce = 0;                                        % Initialize normal force
-    frictionForce = 0;                                      % Initialize friction force
-    acceleration = 0;                                       % Initialize acceleration
+function [ax, az, vx, vz, dvx, dvz, dz, z, dx, x] = gndContactModel(m, S, C_L, C_D, T, rho, mu, x, z, vx, vz, dt)
 
     L = 0.5 * rho * (vx^2 + vz^2) * S * C_L;                % Lift force
     D_aero = 0.5 * rho * (vx^2 + vz^2) * S * C_D;           % Drag force
@@ -32,4 +28,4 @@ function [ax, az, vx, vz, dvx, dvz, dz, z, dx, x] = gndContactModel(m, S, C_L, C
     dx = vx * dt;                                           % Change in horizontal position
     x = x + dx;                                             % Update horizontal position
 
-    end
+end
