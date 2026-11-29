@@ -11,7 +11,7 @@
 %     dalla quale si calcolerà la T usando un modello dell'elica
 %     tipo Blade element theory.
 %
-%  Integrazione: Eulero esplicito sui residui
+%  Integrazione: Eulero semi-implicito sui residui
 %  DOVREBBE ANDARE BENE.
 %  EVENTUALMENTE SENNò SI PUò INTEGRARE CON RUNGE-KUTTA 4
 %     x(k+1) = x(k) + dt * residui
@@ -229,9 +229,25 @@ for i = 1:n_step
     residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot = -zD_dot
 
     
-    % 6. AGGIORNAMENTO DELLO VETTORE DI STATO (Eulero esplicito)
+    % 6. AGGIORNAMENTO DELLO VETTORE DI STATO (Eulero semi-implicito)
     
-    x = x + dt * residui;
+       % 6a. Velocità (lineari e angolari): residui dinamici del passo corrente
+    x(1:6) = x(1:6) + dt * residui(1:6);
+
+    % 6b. Assetto e posizione: cinematica ricalcolata con le velocità NUOVE
+    %     (R e q0..q3 restano quelli del passo corrente)
+    u = x(1);   v = x(2);   w = x(3);
+    p = x(4);   q = x(5);   r = x(6);
+
+    residui(7)  = 0.5 * (        - p*q1 - q*q2 - r*q3 );    % q0_dot
+    residui(8)  = 0.5 * ( p*q0          + r*q2 - q*q3 );    % q1_dot
+    residui(9)  = 0.5 * ( q*q0 - r*q1          + p*q3 );    % q2_dot
+    residui(10) = 0.5 * ( r*q0 + q*q1 - p*q2          );    % q3_dot
+    residui(11) =   R11*u + R12*v + R13*w;                  % xN_dot
+    residui(12) =   R21*u + R22*v + R23*w;                  % yE_dot
+    residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot
+
+    x(7:13) = x(7:13) + dt * residui(7:13);
 
     % Rinormalizzazione del quaternione (|q| = 1)
     % questa operazione è necessaria quando si usa il quaternione.
