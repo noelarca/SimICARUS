@@ -58,69 +58,62 @@
 %  dove p, q, r sono le velocità angolari dello stato al passo corrente.
 %  Contiene solo prodotti e somme, quindi sono impossibili le singolarità.
 
+function [X_hist] = physEngine( ...
+    U, x, dt, ...
+    S, b, c, massData, aeroData)
+
+    %% DATI VELIVOLO (placeholder) 
+    g   = 9.80665;          % gravità [m/s^2]
+
+    m = massData(0);
+
+    JX  = massData(1);      % momenti d'inerzia [kg m^2]
+    JY  = massData(2);
+    JZ  = massData(3);
+    JXZ = massData(4);      % prodotto d'inerzia (JXY = JYZ = 0 per simmetria)
+
+    %% DERIVATE AERODINAMICHE (placeholder)
+    % Nel simulatore vero verranno lette a ogni passo con:
+    %   [CX, CXA, ...] = getDerivative(database_completo, rho, alpha, beta, mach)
+    % Per ora sono costanti !!!
 
 
-%% DATI VELIVOLO (placeholder) 
+    % Forza assiale X  (negativa = resistenza)
+    CX   = aeroData(0);     CXA  =  aeroData(1);    CXB  =  aeroData(2);
+    CXP  = aeroData(3);     CXQ  =  aeroData(4);    CXR  =  aeroData(5);
+    CXDA = aeroData(6);     CXDE =  aeroData(7);    CXDR =  aeroData(8);
+    % Forza laterale Y
+    CY   = aeroData(9);     CYA  = aeroData(10);    CYB  = aeroData(11);
+    CYP  = aeroData(12);    CYQ  = aeroData(13);    CYR  = aeroData(14);
+    CYDA = aeroData(15);    CYDE = aeroData(16);    CYDR = aeroData(17);
+    % Forza normale Z  (negativa = portanza, perché z corpo punta in basso)
+    CZ   = aeroData(18);    CZA  = aeroData(19);    CZB  = aeroData(20);
+    CZP  = aeroData(21);    CZQ  = aeroData(22);    CZR  = aeroData(23);
+    CZDA = aeroData(24);    CZDE = aeroData(25);    CZDR = aeroData(26);
+    % Momento di rollio L
+    CL   = aeroData(27);    CLA  = aeroData(28);    CLB  = aeroData(29);
+    CLP  = aeroData(30);    CLQ  = aeroData(31);    CLR  = aeroData(32);
+    CLDA = aeroData(33);    CLDE = aeroData(34);    CLDR = aeroData(35);
+    % Momento di beccheggio M
+    CM   = aeroData(36);    CMA  = aeroData(37);    CMB  = aeroData(38);
+    CMP  = aeroData(39);    CMQ  = aeroData(40);    CMR  = aeroData(41);
+    CMDA = aeroData(42);    CMDE = aeroData(43);    CMDR = aeroData(44);
+    % Momento di imbardata N
+    CN   = aeroData(45);    CNA  = aeroData(46);    CNB  = aeroData(47);
+    CNP  = aeroData(48);    CNQ  = aeroData(49);    CNR  = aeroData(50);
+    CNDA = aeroData(51);    CNDE = aeroData(52);    CNDR = aeroData(53);
 
-m   = 1200;         % massa [kg]
-g   = 9.80665;      % gravità [m/s^2]
-S   = 16.2;         % superficie alare [m^2]
-b   = 11.0;         % apertura alare [m]
-c   = 1.5;          % corda media aerodinamica [m]
+    %% CONDIZIONE INIZIALE E COMANDI 
+    % Nel simulatore vero, lo stato iniziale del vettore di stato viene calcolato 
+    % per la condizione di trim richiesta, se si sceglie di iniziare in volo.
+    % Altrimenti, se si sceglie di decollare, sarà semplicemente il vettore di
+    % stato del velivolo a terra.
 
-JX  = 1300;         % momenti d'inerzia [kg m^2]
-JY  = 1800;
-JZ  = 2600;
-JXZ = 60;           % prodotto d'inerzia (JXY = JYZ = 0 per simmetria)
+    residui = zeros(13,1);           % inizializziamo il vettore dei residui
+    X_hist  = zeros(13,1);   % ...e quello della storia del vettore di stato.
+    X_hist(:,1) = x;
 
-%% DERIVATE AERODINAMICHE (placeholder)
-% Nel simulatore vero verranno lette a ogni passo con:
-%   [CX, CXA, ...] = getDerivative(database_completo, rho, alpha, beta, mach)
-% Per ora sono costanti !!!
-
-
-% Forza assiale X  (negativa = resistenza)
-CX   = -0.030;  CXA  =  0.300;  CXB  =  0;       CXP  =  0;       CXQ  =  0;      CXR  =  0;
-CXDA =  0;      CXDE =  0;      CXDR =  0;
-% Forza laterale Y
-CY   =  0;      CYA  =  0;      CYB  = -0.400;   CYP  = -0.050;   CYQ  =  0;      CYR  =  0.200;
-CYDA =  0;      CYDE =  0;      CYDR =  0.150;
-% Forza normale Z  (negativa = portanza, perché z corpo punta in basso)
-CZ   = -0.250;  CZA  = -5.000;  CZB  =  0;       CZP  =  0;       CZQ  = -4.000;  CZR  =  0;
-CZDA =  0;      CZDE = -0.400;  CZDR =  0;
-% Momento di rollio L
-CL   =  0;      CLA  =  0;      CLB  = -0.080;   CLP  = -0.450;   CLQ  =  0;      CLR  =  0.100;
-CLDA =  0.150;  CLDE =  0;      CLDR =  0.010;
-% Momento di beccheggio M
-CM   =  0.050;  CMA  = -0.800;  CMB  =  0;       CMP  =  0;       CMQ  = -12.00;  CMR  =  0;
-CMDA =  0;      CMDE = -1.200;  CMDR =  0;
-% Momento di imbardata N
-CN   =  0;      CNA  =  0;      CNB  =  0.070;   CNP  = -0.030;   CNQ  =  0;      CNR  = -0.100;
-CNDA = -0.005;  CNDE =  0;      CNDR = -0.070;
-
-%% CONDIZIONE INIZIALE E COMANDI 
-% Nel simulatore vero, lo stato iniziale del vettore di stato viene calcolato 
-% per la condizione di trim richiesta, se si sceglie di iniziare in volo.
-% Altrimenti, se si sceglie di decollare, sarà semplicemente il vettore di
-% stato del velivolo a terra.
-
-x = [ 50; 0; 0;          
-       0; 0; 0;          
-       1; 0; 0; 0;       % q0 q1 q2 q3 (livellato, prua a Nord)
-       0; 0; 1000 ];     
-
-U = [ 0; 0; 0; 0 ];      
-
-dt     = 0.01;                   % passo [s]
-t_sim  = 10;                     % durata [s]
-n_step = round(t_sim/dt);
-
-residui = zeros(13,1);           % inizializziamo il vettore dei residui
-X_hist  = zeros(13, n_step+1);   % ...e quello della storia del vettore di stato.
-X_hist(:,1) = x;
-
-%% CICLO DI INTEGRAZIONE 
-for i = 1:n_step
+    %% CICLO DI INTEGRAZIONE (not a cycle anymore)
 
     % Alberto! la struttura
     % è la stessa della
@@ -166,25 +159,25 @@ for i = 1:n_step
     % 3. FORZE E MOMENTI AERODINAMICI (assi corpo) X Y Z L M N
     
     X_aer = q_dyn*S*  ( CX + CXA*alpha + CXB*beta + CXP*p_adim + CXQ*q_adim + CXR*r_adim ...
-                      + CXDA*da + CXDE*de + CXDR*dr );
+                    + CXDA*da + CXDE*de + CXDR*dr );
     Y_aer = q_dyn*S*  ( CY + CYA*alpha + CYB*beta + CYP*p_adim + CYQ*q_adim + CYR*r_adim ...
-                      + CYDA*da + CYDE*de + CYDR*dr );
+                    + CYDA*da + CYDE*de + CYDR*dr );
     Z_aer = q_dyn*S*  ( CZ + CZA*alpha + CZB*beta + CZP*p_adim + CZQ*q_adim + CZR*r_adim ...
-                      + CZDA*da + CZDE*de + CZDR*dr );
+                    + CZDA*da + CZDE*de + CZDR*dr );
 
     L_aer = q_dyn*S*b*( CL + CLA*alpha + CLB*beta + CLP*p_adim + CLQ*q_adim + CLR*r_adim ...
-                      + CLDA*da + CLDE*de + CLDR*dr );
+                    + CLDA*da + CLDE*de + CLDR*dr );
     M_aer = q_dyn*S*c*( CM + CMA*alpha + CMB*beta + CMP*p_adim + CMQ*q_adim + CMR*r_adim ...
-                      + CMDA*da + CMDE*de + CMDR*dr );
+                    + CMDA*da + CMDE*de + CMDR*dr );
     N_aer = q_dyn*S*b*( CN + CNA*alpha + CNB*beta + CNP*p_adim + CNQ*q_adim + CNR*r_adim ...
-                      + CNDA*da + CNDE*de + CNDR*dr );
+                    + CNDA*da + CNDE*de + CNDR*dr );
 
     % Propulsione: spinta lungo x corpo, passante per il baricentro
     X_prop = T;
 
     
     % 4. MATRICE DI ROTAZIONE R       corpo -> NED    dal quaternione
-  
+
     R11 = q0^2 + q1^2 - q2^2 - q3^2;   R12 = 2*(q1*q2 - q0*q3);          R13 = 2*(q1*q3 + q0*q2);
     R21 = 2*(q1*q2 + q0*q3);           R22 = q0^2 - q1^2 + q2^2 - q3^2;  R23 = 2*(q2*q3 - q0*q1);
     R31 = 2*(q1*q3 - q0*q2);           R32 = 2*(q2*q3 + q0*q1);          R33 = q0^2 - q1^2 - q2^2 + q3^2;
@@ -217,37 +210,53 @@ for i = 1:n_step
     residui(5) = ( M_aer - (JX - JZ)*p*r - JXZ*(p^2 - r^2) ) / JY;    % q_dot
     residui(6) = ( JXZ*Ltilde + JX *Ntilde ) / Gamma;                 % r_dot
 
-    % --- 5c. Cinematica del quaternione: q_dot = 1/2 * Omega(p,q,r) * q ---
-    residui(7)  = 0.5 * (        - p*q1 - q*q2 - r*q3 );    % q0_dot
-    residui(8)  = 0.5 * ( p*q0          + r*q2 - q*q3 );    % q1_dot
-    residui(9)  = 0.5 * ( q*q0 - r*q1          + p*q3 );    % q2_dot
-    residui(10) = 0.5 * ( r*q0 + q*q1 - p*q2          );    % q3_dot
+    % % --- 5c. Cinematica del quaternione: q_dot = 1/2 * Omega(p,q,r) * q ---
+    % residui(7)  = 0.5 * (        - p*q1 - q*q2 - r*q3 );    % q0_dot
+    % residui(8)  = 0.5 * ( p*q0          + r*q2 - q*q3 );    % q1_dot
+    % residui(9)  = 0.5 * ( q*q0 - r*q1          + p*q3 );    % q2_dot
+    % residui(10) = 0.5 * ( r*q0 + q*q1 - p*q2          );    % q3_dot
+    % 
+    % % --- 5d. Navigazione: [xN_dot; yE_dot; zD_dot] = R * [u; v; w] ---
+    % residui(11) =   R11*u + R12*v + R13*w;                  % xN_dot
+    % residui(12) =   R21*u + R22*v + R23*w;                  % yE_dot
+    % residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot = -zD_dot
+    % 
+    % 
+    % % 6. AGGIORNAMENTO DELLO VETTORE DI STATO (Eulero semi-implicito)
+    % 
+    % % 6a. Velocità (lineari e angolari): residui dinamici del passo corrente
+    % x(1:6) = x(1:6) + dt * residui(1:6);
+    % 
+    % % 6b. Assetto e posizione: cinematica ricalcolata con le velocità NUOVE
+    % %     (R e q0..q3 restano quelli del passo corrente)
+    % u = x(1);   v = x(2);   w = x(3);
+    % p = x(4);   q = x(5);   r = x(6);
+    % 
+    % residui(7)  = 0.5 * (        - p*q1 - q*q2 - r*q3 );    % q0_dot
+    % residui(8)  = 0.5 * ( p*q0          + r*q2 - q*q3 );    % q1_dot
+    % residui(9)  = 0.5 * ( q*q0 - r*q1          + p*q3 );    % q2_dot
+    % residui(10) = 0.5 * ( r*q0 + q*q1 - p*q2          );    % q3_dot
+    % residui(11) =   R11*u + R12*v + R13*w;                  % xN_dot
+    % residui(12) =   R21*u + R22*v + R23*w;                  % yE_dot
+    % residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot
+    % 
+    % x(7:13) = x(7:13) + dt * residui(7:13);
 
-    % --- 5d. Navigazione: [xN_dot; yE_dot; zD_dot] = R * [u; v; w] ---
-    residui(11) =   R11*u + R12*v + R13*w;                  % xN_dot
-    residui(12) =   R21*u + R22*v + R23*w;                  % yE_dot
-    residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot = -zD_dot
+    % --- 5c-5d. Cinematica quaternione + navigazione ---
+    kinDot = computeKinematics(u, v, w, p, q, r, q0, q1, q2, q3, R);
+    residui(7:13) = kinDot;
 
-    
     % 6. AGGIORNAMENTO DELLO VETTORE DI STATO (Eulero semi-implicito)
-    
-       % 6a. Velocità (lineari e angolari): residui dinamici del passo corrente
+
+    % 6a. Velocità (lineari e angolari): residui dinamici del passo corrente
     x(1:6) = x(1:6) + dt * residui(1:6);
 
     % 6b. Assetto e posizione: cinematica ricalcolata con le velocità NUOVE
-    %     (R e q0..q3 restano quelli del passo corrente)
     u = x(1);   v = x(2);   w = x(3);
     p = x(4);   q = x(5);   r = x(6);
 
-    residui(7)  = 0.5 * (        - p*q1 - q*q2 - r*q3 );    % q0_dot
-    residui(8)  = 0.5 * ( p*q0          + r*q2 - q*q3 );    % q1_dot
-    residui(9)  = 0.5 * ( q*q0 - r*q1          + p*q3 );    % q2_dot
-    residui(10) = 0.5 * ( r*q0 + q*q1 - p*q2          );    % q3_dot
-    residui(11) =   R11*u + R12*v + R13*w;                  % xN_dot
-    residui(12) =   R21*u + R22*v + R23*w;                  % yE_dot
-    residui(13) = -(R31*u + R32*v + R33*w);                 % h_dot
-
-    x(7:13) = x(7:13) + dt * residui(7:13);
+    kinDot = computeKinematics(u, v, w, p, q, r, q0, q1, q2, q3, R);
+    x(7:13) = x(7:13) + dt * kinDot;
 
     % Rinormalizzazione del quaternione (|q| = 1)
     % questa operazione è necessaria quando si usa il quaternione.
@@ -261,5 +270,23 @@ for i = 1:n_step
     % i valori dei singoli elementi q0 q1 q2 q3 cambiano, ma mantengono la
     % loro proporzionalità.
 
-    X_hist(:,i+1) = x;
+    X_hist(:,1) = x;
+end
+
+% AI slop warining, ho solo visto la possibilità di un'ottimizzazione della
+% leggibilità.
+
+function kinDot = computeKinematics(u, v, w, p, q, r, q0, q1, q2, q3, R)
+    kinDot = zeros(7, 1);
+    
+    % Quaternione
+    kinDot(1) = 0.5 * (-p*q1 - q*q2 - r*q3);
+    kinDot(2) = 0.5 * ( p*q0 + r*q2 - q*q3);
+    kinDot(3) = 0.5 * ( q*q0 - r*q1 + p*q3);
+    kinDot(4) = 0.5 * ( r*q0 + q*q1 - p*q2);
+    
+    % Navigazione
+    kinDot(5) =  R(1,1)*u + R(1,2)*v + R(1,3)*w;
+    kinDot(6) =  R(2,1)*u + R(2,2)*v + R(2,3)*w;
+    kinDot(7) = -(R(3,1)*u + R(3,2)*v + R(3,3)*w);
 end
