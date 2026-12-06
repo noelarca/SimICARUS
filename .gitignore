@@ -1,2 +1,5 @@
-.test/
+# .test is a directory for tests' data. It is ignored to avoid cluttering the repository with test files.
+logic/.test/
+
+# IDE data
 .idea/
