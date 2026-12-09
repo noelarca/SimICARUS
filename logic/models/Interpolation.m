@@ -1,8 +1,7 @@
-function interpolation(data, targetAlpha, targetBeta)
+function interpolatedValue = Interpolation(data, targetAlpha, targetBeta)
     % This function performs interpolation on the aerodynmic database.
     % It uses linear interpolation to estimate values between known data points.
 
-    data = load(data); % Load the aerodynamic database
     alphas = data.alphas; % Extract alpha values
     betas = data.betas; % Extract beta values
 

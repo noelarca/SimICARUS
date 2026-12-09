@@ -5,18 +5,18 @@
 % Flag = 0: no engine, 1: prop engine, 2: rocket engine
 
 function [T, massLost] = engineModel( ...
-    x, engineFlag, ...
+    x, engineFlag,throttle, ...
     propData, rho, v, ...
-    rckThrust, massData,dt, step, ...
+    rckThrust, massData,dt, step ...
     )
-    dm = 0;
+    
     if engineFlag == 0
         T = 0;
-        dm = 0;
+        massLost = 0;
     elseif engineFlag == 1
         % Propeller engine model
-        T = IDK     % This is a placeholder for the actual propeller thrust calculation, which would typically involve interpolation of propeller data based on current conditions.
-        dm = 0;
+        T        = throttle * propData.T_max * (rho/1.225);     % This is a placeholder for the actual propeller thrust calculation, which would typically involve interpolation of propeller data based on current conditions.
+        massLost = 0;
     elseif engineFlag == 2
         % Rocket engine model
         T = rckThrust(step);

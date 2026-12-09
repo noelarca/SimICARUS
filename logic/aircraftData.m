@@ -1,15 +1,24 @@
-function [m, S, b, c, airdata, massData] = aircraftData()
-    % I would like to add these parameters in a different file.
-    m = 7.7; % Mass in kg (example value, can be modified based on simulation needs)
-    S = 0.3; % Reference area in m^2 (example value, can be modified based on simulation needs)
-    b = 1.5; % Span in m (example value, can be modified based on simulation needs)
-    c = 0.2; % Chord in m (example value, can be modified based on simulation needs)
+function [m, S, b, c, airdata, massProps, rckMassLoss] = aircraftData()
+    % Dati del velivolo. I database vengono caricati UNA volta sola qui.
 
-    load('/.test/airData.mat'); % Load the airData.mat file
-    airdata = aerodynamicDatabase; % Assign the loaded data to the output variable
-    
-    load('/.test/massData.mat');
-    massData = massDatabase; % Assign the loaded data to the output variable
+    m = 7.7;   % massa [kg]
+    S = 0.3;   % superficie di riferimento [m^2]
+    b = 1.5;   % apertura [m]
+    c = 0.2;   % corda [m]
 
-    
+    % Inerzie [kg m^2] - PLACEHOLDER, da sostituire con i valori veri
+    JX  = 0.40;
+    JY  = 0.60;
+    JZ  = 0.90;
+    JXZ = 0.02;
+    massProps = [m JX JY JZ JXZ];          % ordine richiesto da physEngine
+
+    % Percorsi relativi alla cartella di questo file
+    cartella = fileparts(mfilename('fullpath'));
+
+    datiAero = load(fullfile(cartella, 'test', 'airData.mat'));
+    airdata  = datiAero.aerodynamicDatabase;
+
+    datiMassa   = load(fullfile(cartella, 'test', 'massData.mat'));
+    rckMassLoss = datiMassa.massDatabase;   % massa persa dal razzo per passo
 end

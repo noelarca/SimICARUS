@@ -65,44 +65,38 @@ function [X_hist] = physEngine( ...
     %% DATI VELIVOLO (placeholder) 
     g   = 9.80665;          % gravità [m/s^2]
 
-    m = massData(0);
+    m = massData(1);
 
-    JX  = massData(1);      % momenti d'inerzia [kg m^2]
-    JY  = massData(2);
-    JZ  = massData(3);
-    JXZ = massData(4);      % prodotto d'inerzia (JXY = JYZ = 0 per simmetria)
+    JX  = massData(2);      % momenti d'inerzia [kg m^2]
+    JY  = massData(3);
+    JZ  = massData(4);
+    JXZ = massData(5);      % prodotto d'inerzia (JXY = JYZ = 0 per simmetria)
 
-    %% DERIVATE AERODINAMICHE (placeholder)
-    % Nel simulatore vero verranno lette a ogni passo con:
-    %   [CX, CXA, ...] = getDerivative(database_completo, rho, alpha, beta, mach)
-    % Per ora sono costanti !!!
-
-
+    %% DERIVATE AERODINAMICHE
     % Forza assiale X  (negativa = resistenza)
-    CX   = aeroData(0);     CXA  =  aeroData(1);    CXB  =  aeroData(2);
-    CXP  = aeroData(3);     CXQ  =  aeroData(4);    CXR  =  aeroData(5);
-    CXDA = aeroData(6);     CXDE =  aeroData(7);    CXDR =  aeroData(8);
+    CX   = aeroData(1);     CXA  = aeroData(2);     CXB  = aeroData(3);
+    CXP  = aeroData(4);     CXQ  = aeroData(5);     CXR  = aeroData(6);
+    CXDA = aeroData(7);     CXDE = aeroData(8);     CXDR = aeroData(9);
     % Forza laterale Y
-    CY   = aeroData(9);     CYA  = aeroData(10);    CYB  = aeroData(11);
-    CYP  = aeroData(12);    CYQ  = aeroData(13);    CYR  = aeroData(14);
-    CYDA = aeroData(15);    CYDE = aeroData(16);    CYDR = aeroData(17);
+    CY   = aeroData(10);    CYA  = aeroData(11);    CYB  = aeroData(12);
+    CYP  = aeroData(13);    CYQ  = aeroData(14);    CYR  = aeroData(15);
+    CYDA = aeroData(16);    CYDE = aeroData(17);    CYDR = aeroData(18);
     % Forza normale Z  (negativa = portanza, perché z corpo punta in basso)
-    CZ   = aeroData(18);    CZA  = aeroData(19);    CZB  = aeroData(20);
-    CZP  = aeroData(21);    CZQ  = aeroData(22);    CZR  = aeroData(23);
-    CZDA = aeroData(24);    CZDE = aeroData(25);    CZDR = aeroData(26);
+    CZ   = aeroData(19);    CZA  = aeroData(20);    CZB  = aeroData(21);
+    CZP  = aeroData(22);    CZQ  = aeroData(23);    CZR  = aeroData(24);
+    CZDA = aeroData(25);    CZDE = aeroData(26);    CZDR = aeroData(27);
     % Momento di rollio L
-    CL   = aeroData(27);    CLA  = aeroData(28);    CLB  = aeroData(29);
-    CLP  = aeroData(30);    CLQ  = aeroData(31);    CLR  = aeroData(32);
-    CLDA = aeroData(33);    CLDE = aeroData(34);    CLDR = aeroData(35);
+    CL   = aeroData(28);    CLA  = aeroData(29);    CLB  = aeroData(30);
+    CLP  = aeroData(31);    CLQ  = aeroData(32);    CLR  = aeroData(33);
+    CLDA = aeroData(34);    CLDE = aeroData(35);    CLDR = aeroData(36);
     % Momento di beccheggio M
-    CM   = aeroData(36);    CMA  = aeroData(37);    CMB  = aeroData(38);
-    CMP  = aeroData(39);    CMQ  = aeroData(40);    CMR  = aeroData(41);
-    CMDA = aeroData(42);    CMDE = aeroData(43);    CMDR = aeroData(44);
+    CM   = aeroData(37);    CMA  = aeroData(38);    CMB  = aeroData(39);
+    CMP  = aeroData(40);    CMQ  = aeroData(41);    CMR  = aeroData(42);
+    CMDA = aeroData(43);    CMDE = aeroData(44);    CMDR = aeroData(45);
     % Momento di imbardata N
-    CN   = aeroData(45);    CNA  = aeroData(46);    CNB  = aeroData(47);
-    CNP  = aeroData(48);    CNQ  = aeroData(49);    CNR  = aeroData(50);
-    CNDA = aeroData(51);    CNDE = aeroData(52);    CNDR = aeroData(53);
-
+    CN   = aeroData(46);    CNA  = aeroData(47);    CNB  = aeroData(48);
+    CNP  = aeroData(49);    CNQ  = aeroData(50);    CNR  = aeroData(51);
+    CNDA = aeroData(52);    CNDE = aeroData(53);    CNDR = aeroData(54);
     %% CONDIZIONE INIZIALE E COMANDI 
     % Nel simulatore vero, lo stato iniziale del vettore di stato viene calcolato 
     % per la condizione di trim richiesta, se si sceglie di iniziare in volo.
@@ -181,7 +175,9 @@ function [X_hist] = physEngine( ...
     R11 = q0^2 + q1^2 - q2^2 - q3^2;   R12 = 2*(q1*q2 - q0*q3);          R13 = 2*(q1*q3 + q0*q2);
     R21 = 2*(q1*q2 + q0*q3);           R22 = q0^2 - q1^2 + q2^2 - q3^2;  R23 = 2*(q2*q3 - q0*q1);
     R31 = 2*(q1*q3 - q0*q2);           R32 = 2*(q2*q3 + q0*q1);          R33 = q0^2 - q1^2 - q2^2 + q3^2;
-
+        R = [R11 R12 R13;
+         R21 R22 R23;
+         R31 R32 R33];
     % Gravità in assi corpo: g_corpo = R' * [0; 0; g]  ->  terza riga di R
     % (equivale a: -g*sin(theta), g*sin(phi)*cos(theta),
     % g*cos(phi)*cos(theta)) ecc...

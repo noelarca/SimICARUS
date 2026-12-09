@@ -12,7 +12,10 @@ function [ax, az, vx, vz, dvx, dvz, dz, z, dx, x] = gndContactModel(m, S, C_L, C
         frictionForce = mu * normalForce;                   % Friction force is coefficient of friction times normal force
         R = D_aero + frictionForce;                         % Total drag includes aerodynamic drag and friction
         z = 0;                                              % Vertical position is at ground level
-        vz = 0;                                             % Vertical velocity is zero
+        vz = 0;         % Vertical velocity is zero
+                az  = 0;
+        dvz = 0;
+        dz  = 0;
 
     else                                                    % If lift is greater than weight, aircraft is airborne
         R = D_aero;
@@ -20,12 +23,14 @@ function [ax, az, vx, vz, dvx, dvz, dz, z, dx, x] = gndContactModel(m, S, C_L, C
         dvz = az * dt;                                      % Change in vertical velocity
         vz = vz + dvz;                                      % Change in vertical velocity
         z = z + vz * dt;                                    % Update vertical position
-        dz = vz * dt;                                       % Change in vertical position
+        dz = vz * dt;     % Change in vertical position
+    end
 
     ax = (T - R) / m;                                       % Acceleration considering only thrust and drag
     dvx = ax * dt;                                          % Change in horizontal velocity
     vx = vx + dvx;                                          % Update horizontal velocity
     dx = vx * dt;                                           % Change in horizontal position
-    x = debugx + dx;                                             % Update horizontal position
+    x = debugx + dx;   % Update horizontal position
+    
 
 end
