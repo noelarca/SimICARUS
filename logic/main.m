@@ -2,7 +2,7 @@
 % These can be included in flightConditions.m or in a separate configuration file
 flagTOLanding = input('Vuoi simulare l''atterraggio del razzo? (1 = Sì, 0 = No): ');
 nsteps = input('Inserisci il numero di passi di simulazione (inserire -1 per estrapolarlo dal command data): ');
-commandDataPath = input('Inserisci il comando di controllo: ', 's');   % MODIFICATO: 's' = il percorso è testo
+commandDataPath = input('Inserisci il file di missione (.mat): ', 's');   % MODIFICATO: 's' = il percorso è testo
 
 load(commandDataPath); % Load the command data from the specified path
                        % il file deve contenere la matrice "commandData" a 15 colonne
@@ -71,4 +71,12 @@ for i = 1:nsteps
     % dal comando alla posizione reale (filtro passa-basso, rate limit, fine corsa)
     adjustedInputs = actuatorModel(controlInputs(1:4), adjustedInputs, dt);
 
+
 end
+    
+    %% Grafico della traiettoria
+figure('Name', 'Traiettoria');
+plot3(X_hist(12,:), X_hist(11,:), X_hist(13,:), 'LineWidth', 1.5);
+grid on; axis equal;
+xlabel('Est [m]'); ylabel('Nord [m]'); zlabel('Quota [m]');
+title('Traiettoria');

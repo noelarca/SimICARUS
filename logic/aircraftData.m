@@ -13,12 +13,22 @@ function [m, S, b, c, airdata, massProps, rckMassLoss] = aircraftData()
     JXZ = 0.02;
     massProps = [m JX JY JZ JXZ];          % ordine richiesto da physEngine
 
-    % Percorsi relativi alla cartella di questo file
+    % Database: caricati solo se esistono (per ora le derivate sono fittizie)
     cartella = fileparts(mfilename('fullpath'));
 
-    datiAero = load(fullfile(cartella, 'test', 'airData.mat'));
-    airdata  = datiAero.aerodynamicDatabase;
+    fileAero = fullfile(cartella, 'test', 'airData.mat');
+    if isfile(fileAero)
+        datiAero = load(fileAero);
+        airdata  = datiAero.aerodynamicDatabase;
+    else
+        airdata = [];
+    end
 
-    datiMassa   = load(fullfile(cartella, 'test', 'massData.mat'));
-    rckMassLoss = datiMassa.massDatabase;   % massa persa dal razzo per passo
+    fileMassa = fullfile(cartella, 'test', 'massData.mat');
+    if isfile(fileMassa)
+        datiMassa   = load(fileMassa);
+        rckMassLoss = datiMassa.massDatabase;
+    else
+        rckMassLoss = 0;                   % nessun razzo
+    end
 end
