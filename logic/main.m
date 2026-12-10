@@ -1,8 +1,11 @@
 %% Input per la simulazione
+clc
+clear all
 % These can be included in flightConditions.m or in a separate configuration file
 flagTOLanding = input('Vuoi simulare l''atterraggio del razzo? (1 = Sì, 0 = No): ');
 durata = input('Durata della simulazione [s] (-1 = quanto la missione): ');
 commandDataPath = input('File di missione (.mat), Invio = nessuna missione (resta in trim): ', 's');
+
 
 if isempty(commandDataPath)
     % Nessuna missione: una sola riga, tutto manuale con NaN = comandi di trim
