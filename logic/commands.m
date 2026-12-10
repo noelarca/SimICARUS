@@ -9,7 +9,7 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
 %                1 | 2  3  4  5  | 6       7     8        9     | 10 11 12 13       | 14     | 15
 %                t | fa fe fr fT | psi_ref V_ref beta_ref h_ref | da de dr throttle | logica | gear
 %              Si usa l'ultima riga con t_riga <= t.
-%              flag = 0 -> comando manuale (colonne 10-13)
+%              %              flag = 0 -> comando manuale = U_trim + colonne 10-13 (variazioni dal trim)
 %              flag = 1 -> autopilota, insegue il riferimento (colonne 6-9)
 %   U_trim     comandi di trim [da; de; dr; throttle] (calcolati dal trim)
 %   theta_trim theta di trim [rad]
@@ -94,7 +94,7 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
     psi   = atan2(2*(q0*q3 + q1*q2), 1 - 2*(q2^2 + q3^2));
 
     %% COMANDI: di default quelli manuali; i canali con flag = 1 li sovrascrivono
-    U_commanded = [cmd(:); gear];
+    U_commanded = [AP.U_trim + cmd(:); gear];     % manuali = trim + variazione
 
     switch logica
         case 1   % ===================== THROTTLE FOR SPEED =====================
