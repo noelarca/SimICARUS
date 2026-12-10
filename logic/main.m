@@ -1,10 +1,19 @@
 %% Input per la simulazione
 % These can be included in flightConditions.m or in a separate configuration file
 flagTOLanding = input('Vuoi simulare l''atterraggio del razzo? (1 = Sì, 0 = No): ');
-nsteps = input('Inserisci il numero di passi di simulazione (inserire -1 per estrapolarlo dal command data): ');
-commandDataPath = input('Inserisci il file di missione (.mat): ', 's');
+durata = input('Durata della simulazione [s] (-1 = quanto la missione): ');
+commandDataPath = input('File di missione (.mat), Invio = nessuna missione (resta in trim): ', 's');
 
-load(commandDataPath); % il file deve contenere la matrice "commandData" a 15 colonne
+if isempty(commandDataPath)
+    % Nessuna missione: una sola riga, tutto manuale con NaN = comandi di trim
+    %              t | fa fe fr fT | psi V beta h | da  de  dr  thr | logica | gear
+    commandData = [0,  0, 0, 0, 0,   0, 0, 0, 0,   NaN NaN NaN NaN,  1,       0];
+    if durata == -1
+        error('Senza missione la durata va data in secondi (non -1).');
+    end
+else
+    load(commandDataPath); % il file deve contenere la matrice "commandData" a 15 colonne
+end
 
 [rho, v, turbulenceIntensity, startingAngle] = flightConditions();
 [m, S, b, c, airData, massProps, rckMassLoss] = aircraftData();
@@ -16,8 +25,10 @@ engineFlag     = 1;             % 0 = nessuno, 1 = elica, 2 = razzo
 propData.T_max = 30;            % [N] spinta massima - PLACEHOLDER
 rckThrust      = [];            % spinta del razzo per passo (solo se engineFlag = 2)
 
-if nsteps == -1
+if durata == -1
     nsteps = round(commandData(end,1)/dt);
+else
+    nsteps = round(durata/dt);
 end
 
 %% Condizione iniziale

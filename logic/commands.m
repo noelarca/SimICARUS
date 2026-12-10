@@ -9,7 +9,7 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
 %                1 | 2  3  4  5  | 6       7     8        9     | 10 11 12 13       | 14     | 15
 %                t | fa fe fr fT | psi_ref V_ref beta_ref h_ref | da de dr throttle | logica | gear
 %              Si usa l'ultima riga con t_riga <= t.
-%              %              flag = 0 -> comando manuale = U_trim + colonne 10-13 (variazioni dal trim)
+%              flag = 0 -> comando manuale ASSOLUTO (colonne 10-13), NaN = valore di trim
 %              flag = 1 -> autopilota, insegue il riferimento (colonne 6-9)
 %   U_trim     comandi di trim [da; de; dr; throttle] (calcolati dal trim)
 %   theta_trim theta di trim [rad]
@@ -29,10 +29,10 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
 % I comandi dei PID sono INCREMENTI rispetto al trim (come nel C).
 
     %% PARAMETRI DELL'AUTOPILOTA (come le variabili globali in autopilot.c)
-    
+    %  Guadagni di partenza, provati sul modello placeholder: da ritarare.
     d2r = pi/180;
 
-    AP.dt = 0.01;          % passo dell'autopilota [s]: DEVE anch essere il tempo
+    AP.dt = 0.01;          % passo dell'autopilota [s]: DEVE essere il tempo
                            % fra due chiamate di commands nel ciclo principale
 
     % Quota -> theta_ref
@@ -69,7 +69,7 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
         PIDvector.Int_prev_PIDV     = 0;  PIDvector.Err_prev_PIDV     = 0;  PIDvector.Deriv_prev_PIDV     = 0;
     end
 
-    %% RIGA attuale  DELLA MISSIONE
+    %% RIGA ATTIVA DELLA MISSIONE
     k = find(mission(:,1) <= t, 1, 'last');
     if isempty(k), k = 1; end
 
@@ -94,7 +94,9 @@ function [U_commanded, PIDvector] = commands(x, t, PIDvector, mission, U_trim, t
     psi   = atan2(2*(q0*q3 + q1*q2), 1 - 2*(q2^2 + q3^2));
 
     %% COMANDI: di default quelli manuali; i canali con flag = 1 li sovrascrivono
-    U_commanded = [AP.U_trim + cmd(:); gear];     % manuali = trim + variazione
+    U_commanded = [cmd(:); gear];
+    idx = isnan(U_commanded(1:4));
+    U_commanded(idx) = AP.U_trim(idx);              % NaN = valore di trim
 
     switch logica
         case 1   % ===================== THROTTLE FOR SPEED =====================
